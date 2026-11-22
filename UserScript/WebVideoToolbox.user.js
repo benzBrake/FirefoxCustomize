@@ -2,9 +2,9 @@
 // @name               网页视频工具箱
 // @name:zh-CN         网页视频工具箱
 // @name:en            Web Video Toolbox
-// @description        增强功能：按 Esc 键网页全屏播放视频，并提供截图、旋转、帧控制、去除播放限制等工具；同时自动嗅探页面媒体资源（视频、音频、m3u8），支持预览、复制、下载。MSE 抓流与录屏为高级选项，可在面板中手动开启，默认关闭。
-// @description:zh-CN  增强功能：按 Esc 键网页全屏播放视频，并提供截图、旋转、帧控制、去除播放限制等工具；同时自动嗅探页面媒体资源（视频、音频、m3u8），支持预览、复制、下载。MSE 抓流与录屏为高级选项，可在面板中手动开启，默认关闭。
-// @description:en     Enhanced Features: Press Esc to play videos in full-screen webpage mode, with tools for screenshotting, rotation, frame control and removal of playback restrictions. It also automatically detects media resources (video, audio, m3u8) with preview, copy and download. MSE capture and screen recording are advanced options, disabled by default and can be enabled from the panel.
+// @description        增强功能：按 Esc 键网页全屏播放视频，并提供截图、旋转、帧控制、去除播放限制等工具；手动打开嗅探面板后，可检测页面媒体资源（视频、音频、m3u8），支持预览、复制、下载。MSE 抓流与录屏为高级选项，可在面板中手动开启，默认关闭。
+// @description:zh-CN  增强功能：按 Esc 键网页全屏播放视频，并提供截图、旋转、帧控制、去除播放限制等工具；手动打开嗅探面板后，可检测页面媒体资源（视频、音频、m3u8），支持预览、复制、下载。MSE 抓流与录屏为高级选项，可在面板中手动开启，默认关闭。
+// @description:en     Enhanced Features: Press Esc to play videos in full-screen webpage mode, with tools for screenshotting, rotation, frame control and removal of playback restrictions. Open the media sniffer panel to detect media resources (video, audio, m3u8) with preview, copy and download. MSE capture and screen recording are advanced options, disabled by default and can be enabled from the panel.
 // @namespace          https://github.com/benzBrake/FirefoxCustomize
 // @author             Ryan
 // @version            3.1
@@ -1330,7 +1330,7 @@
   };
 
   // ── 高级选项持久化 ──
-  // MSE 抓流需要刷新后依然生效，所以勾选状态要跨页面保存
+  // 跨页面记住 MSE 抓流选项，首次打开嗅探面板时应用
   const STORE = {
     get(key, def) {
       try {
@@ -2215,7 +2215,7 @@
       this.mseSpy = null;
       this.mseBtn = null;
       this.mseEnabled = readFlag("vmspy-mse");
-      // 刷新后自动恢复 MSE 抓流（需在视频开始播放前挂载）
+      // 首次打开面板时恢复 MSE 抓流，需在播放器创建 SourceBuffer 前开启
       if (this.mseEnabled) {
         this.mseSpy = new MSESpy();
         // 恢复失败时静默降级，不清除全局设置，避免在不支持 MSE 的页面误关
@@ -2856,35 +2856,31 @@
   }
 
   function toggleMediaSpy() {
-    if (!_mediaSpyPanel || !_mediaSpyPanel.visible) bootMediaSpy(true);
+    if (!_mediaSpyPanel || !_mediaSpyPanel.visible) openMediaSpy();
     else _mediaSpyPanel.hide();
   }
 
-  function bootMediaSpy(showPanel) {
+  function openMediaSpy() {
     // 检测 Web 媒体嗅探助手.js 是否已运行，避免冲突
     if (_mediaSpyPanel === null && document.getElementById("vidspy-panel")) {
       document.getElementById("vidspy-panel").remove();
     }
 
     if (_mediaSpyPanel) {
-      if (showPanel) _mediaSpyPanel.show();
+      _mediaSpyPanel.show();
       return;
     }
     if (isSkipHost()) {
       watchXcomVideos();
-      _mediaSpyPanel = new Panel();
-      if (showPanel) _mediaSpyPanel.show();
-      return;
+    } else {
+      new NetSpy().boot();
     }
-    new NetSpy().boot();
     _mediaSpyPanel = new Panel();
-    if (showPanel) _mediaSpyPanel.show();
+    _mediaSpyPanel.show();
   }
 
   const init = () => {
-    gv.btnFullscreenToggle = tool.createButton("btn-download-toggle", gv.btnText.download, () => {
-      bootMediaSpy(true);
-    });
+    gv.btnFullscreenToggle = tool.createButton("btn-download-toggle", gv.btnText.download, openMediaSpy);
     gv.btnFullscreenToggle.textContent = gv.btnText.download;
     gv.btnHelperToggle = tool.createButton("btn-helper-toggle", gv.btnText.helperTooltip, () => {
       handle.openHelperTools();
@@ -3048,10 +3044,7 @@
 
     gv.interceptor = tool.createVideoEventInterceptor();
 
-    // 自动启动媒体嗅探（后台运行，不显示面板）
-    bootMediaSpy(false);
-
-    // 菜单命令：切换 vmspy-panel 面板显示
+    // 首次手动打开面板时才启动媒体嗅探。
     // 只在顶层框架注册，避免同一页面出现多条重名菜单项；
     // 子框架内可用 Ctrl/Cmd + Esc 呼出当前框架的嗅探面板。
     if (isTopFrame) {
