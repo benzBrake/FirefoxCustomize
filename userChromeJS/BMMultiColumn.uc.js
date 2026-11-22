@@ -38,7 +38,7 @@
 // ==/UserScript==
 location.href.startsWith("chrome://browser/content/browser.x") && (function (css) {
     // 内容高度超过菜单可用高度的此倍数时分列；值越大越晚分列，建议设为不小于 1 的数值。
-    const WRAP_HEIGHT_RATIO = 1.5;
+    const WRAP_HEIGHT_RATIO = 1.01;
     // 单个书签或文件夹条目的最大宽度，以当前菜单字号的倍数计算。
     const BOOKMARK_MAX_WIDTH = 20;
 
@@ -266,7 +266,7 @@ location.href.startsWith("chrome://browser/content/browser.x") && (function (css
                     e.stopPropagation();
                     if (item._bmMultiColumnWrap) {
                         const delta = e.deltaX || (e.deltaY || e.detail || e.wheelDelta) * 50;
-                        item.scrollLeft += delta;
+                        item.scrollBy({ left: delta, behavior: "instant" });
                     } else {
                         // 单列菜单也需消费事件，避免冒泡到外层多列菜单后被取消。
                         const unit = e.deltaMode === e.DOM_DELTA_LINE ? 50
@@ -295,6 +295,7 @@ location.href.startsWith("chrome://browser/content/browser.x") && (function (css
             }, 0);
             const shouldWrap = contentHeight > maxHeight * WRAP_HEIGHT_RATIO;
             scroller._bmMultiColumnWrap = shouldWrap;
+            menupopup.toggleAttribute("bm-multi-column", shouldWrap);
             Object.assign(scroller.style, {
                 flexFlow: shouldWrap ? "column wrap" : "column nowrap",
                 overflowX: shouldWrap ? "auto" : "hidden",
@@ -311,6 +312,7 @@ location.href.startsWith("chrome://browser/content/browser.x") && (function (css
             scroller.style.minWidth = "100%";
         },
         resetPopup (menupopup) {
+            menupopup?.removeAttribute("bm-multi-column");
             let arrowscrollbox = menupopup?.shadowRoot?.querySelector("::part(arrowscrollbox)");
             if (!arrowscrollbox) return;
             menupopup.style.maxWidth = "";
@@ -380,14 +382,8 @@ location.href.startsWith("chrome://browser/content/browser.x") && (function (css
     max-width: calc(100vw - 20px);
     max-height: calc(100vh - 129px);
 }
-#PlacesToolbarItems menupopup > *,
-#BMB_bookmarksPopup > *,
-#BMB_bookmarksToolbar menupopup > *,
-#BMB_unsortedBookmarks menupopup > *,
-#BMB_mobileBookmarks menupopup > *,
-#PlacesChevronPopup > *,
-#OtherBookmarksPopup > *
-{
-    scroll-snap-align: start;
+menupopup[bm-multi-column] > :is(menu, menuitem) {
+    scroll-snap-align: none start;
+    scroll-snap-stop: always;
 }
 `)
