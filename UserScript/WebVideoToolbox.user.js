@@ -7,7 +7,7 @@
 // @description:en     Enhanced Features: Press Esc to play videos in full-screen webpage mode, with tools for screenshotting, rotation, frame control and removal of playback restrictions. Open the media sniffer panel to detect media resources (video, audio, m3u8) with preview, copy and download. MSE capture and screen recording are advanced options, disabled by default and can be enabled from the panel.
 // @namespace          https://github.com/benzBrake/FirefoxCustomize
 // @author             Ryan
-// @version            3.1.1
+// @version            3.1.2
 // @match              *://*/*
 // @run-at             document-end
 // @icon               data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNCAxNCI+Cgk8ZyBmaWxsPSJub25lIj4KCQk8cGF0aCBmaWxsPSIjZDdlMGZmIiBkPSJNMTIuODIgMy43NUwxMCA1VjMuNWExIDEgMCAwIDAtMS0xSDEuNWExIDEgMCAwIDAtMSAxdjdhMSAxIDAgMCAwIDEgMUg5YTEgMSAwIDAgMCAxLTFWOWwyLjgyIDEuMjVhLjUuNSAwIDAgMCAuNjgtLjQ3VjQuMjJhLjUuNSAwIDAgMC0uNjgtLjQ3IiAvPgoJCTxwYXRoIHN0cm9rZT0iIzQxNDdkNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBkPSJNMTIuODIgMy43NUwxMCA1VjMuNWExIDEgMCAwIDAtMS0xSDEuNWExIDEgMCAwIDAtMSAxdjdhMSAxIDAgMCAwIDEgMUg5YTEgMSAwIDAgMCAxLTFWOWwyLjgyIDEuMjVhLjUuNSAwIDAgMCAuNjgtLjQ3VjQuMjJhLjUuNSAwIDAgMC0uNjgtLjQ3IiAvPgoJPC9nPgo8L3N2Zz4K
@@ -58,6 +58,7 @@
     btnWebFullscreen: null,
     leftBtn: null,
     rightBtn: null,
+    buttonPlayer: null,
 
   };
 
@@ -368,6 +369,10 @@
     },
 
     show() {
+      const needsLocate =
+        gv.buttonPlayer !== gv.player ||
+        !gv.btnFullscreenToggle.classList.contains("visible");
+
       gv.player.removeEventListener("mouseleave", handle.leavePlayer, false);
       gv.player.addEventListener("mouseleave", handle.leavePlayer, false);
 
@@ -378,7 +383,10 @@
       gv.btnFullscreenToggle.classList.add("visible");
       gv.btnHelperToggle.classList.add("visible");
       gv.btnWebFullscreen.classList.add("visible");
-      this.locate();
+      if (needsLocate) {
+        this.locate();
+        gv.buttonPlayer = gv.player;
+      }
     },
 
     hide() {
@@ -3005,7 +3013,8 @@
   cursor: pointer;
   user-select: none;
   visibility: hidden;
-  transition: all 0.5s ease;
+  opacity: 0;
+  transition: opacity 0.15s ease;
 }
 #btn-download-toggle:hover,
 #btn-helper-toggle:hover,
@@ -3016,6 +3025,7 @@
 #btn-helper-toggle.visible,
 #btn-web-fullscreen.visible {
   visibility: visible;
+  opacity: 1;
 }
 
 #leftFullStackButton,
